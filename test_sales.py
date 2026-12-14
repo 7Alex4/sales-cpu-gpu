@@ -42,3 +42,26 @@ def test_one_million_orders(tmp_path: Path) -> None:
 def test_invalid_round_count(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         measure(tmp_path / "test.parquet", cpu_only=True, rounds=0)
+
+
+def test_published_measurements() -> None:
+    import json
+    from statistics import median
+
+    from sales import fingerprint, make_orders
+
+    published = json.loads((Path(__file__).parent / "results/colab-l4.json").read_text())
+    assert published["rounds"] == 15
+    assert set(published["samples_ms"]) == {
+        "memory_cpu",
+        "memory_gpu",
+        "parquet_cpu",
+        "parquet_gpu",
+    }
+    for series, samples in published["samples_ms"].items():
+        assert len(samples) == published["rounds"]
+        assert min(samples) > 0
+        assert median(samples) == published["medians_ms"][series]
+    grouped = reference(make_orders())
+    assert published["sha256"] == fingerprint(grouped)
+    assert published["totals"] == {k: int(grouped[k].sum()) for k in VALUES}

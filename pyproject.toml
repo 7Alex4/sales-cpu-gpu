@@ -1,0 +1,9 @@
+[tool.mypy]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["pyarrow", "cudf", "cupy"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 92
